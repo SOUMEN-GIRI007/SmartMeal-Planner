@@ -1,46 +1,48 @@
-
 package com.meal.planner.service;
 
-import com.resend.Resend;
-import com.resend.services.emails.model.CreateEmailOptions;
-import com.resend.services.emails.model.CreateEmailResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
 @Service
-@RequiredArgsConstructor
 public class ResendEmailService {
 
-    @Value("${resend.api-key}")
+    @Value("${RESEND_API_KEY:}")
     private String apiKey;
 
-    @Value("${resend.from-email}")
-    private String fromEmail;
+    private final HttpClient httpClient = HttpClient.newHttpClient();
 
-    public void sendOtpEmail(String email, String name, String otp) {
+    public void sendEmail(String to, String subject, String bodyText) throws Exception {
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("RESEND_API_KEY not configured");
+        }
 
-        Resend resend = new Resend(apiKey);
+        String safeSubject = subject.replace("\"", "\\\"");
+        String safeBody = bodyText.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
 
-        CreateEmailOptions params = CreateEmailOptions.builder()
-                .from(fromEmail)
-                .to(email)
-                .subject("SmartMeal Planner - Email Verification OTP")
-                .html(
-                        "<h2>Hello " + name + ",</h2>" +
-                                "<p>Your SmartMeal Planner verification OTP is:</p>" +
-                                "<h1>" + otp + "</h1>" +
-                                "<p>This OTP is valid for 5 minutes.</p>" +
-                                "<p>Regards,<br>SmartMeal Team</p>"
-                )
+        String json = """
+                {
+                  "from": "SmartMeal <onboarding@resend.dev>",
+                  "to": ["%s"],
+                  "subject": "%s",
+                  "text": "%s"
+                }
+                """.formatted(to, safeSubject, safeBody);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.resend.com/emails"))
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
 
-        try {
-            CreateEmailResponse response = resend.emails().send(params);
-            System.out.println("OTP Email sent successfully: " + response.getId());
-
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to send OTP email: " + e.getMessage(), e);
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() >= 400) {
+            throw new RuntimeException("Resend API error (" + response.statusCode() + "): " + response.body());
         }
     }
 }

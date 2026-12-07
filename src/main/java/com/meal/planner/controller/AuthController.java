@@ -37,14 +37,16 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "Email already registered"));
         }
-        otpService.generateAndSendOtp(
-                req.get("name"),
-                email,
-                passwordEncoder.encode(req.get("password"))
-        );
+        String fallbackOtp = otpService.generateAndSendOtp(
+                req.get("name"), email, passwordEncoder.encode(req.get("password")));
+
+        if (fallbackOtp != null) {
+            return ResponseEntity.ok(Map.of(
+                    "message", "Cloud SMTP blocked — Demo OTP: " + fallbackOtp,
+                    "demoOtp", fallbackOtp));
+        }
         return ResponseEntity.ok(Map.of("message", "OTP sent to " + email));
     }
-
     // Step 2: Verify OTP & Save User to MySQL
     @PostMapping("/verify-otp")
     public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> req) {
