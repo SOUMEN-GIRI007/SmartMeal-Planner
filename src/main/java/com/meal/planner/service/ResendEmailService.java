@@ -11,14 +11,17 @@ import java.net.http.HttpResponse;
 @Service
 public class ResendEmailService {
 
-    @Value("${RESEND_API_KEY:}")
+    @Value("${BREVO_API_KEY:}")
     private String apiKey;
+
+    @Value("${SENDER_EMAIL:soumen4640@gmail.com}")
+    private String senderEmail;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     public void sendEmail(String to, String subject, String bodyText) throws Exception {
         if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException("RESEND_API_KEY not configured");
+            throw new IllegalStateException("BREVO_API_KEY not configured");
         }
 
         String safeSubject = subject.replace("\"", "\\\"");
@@ -26,23 +29,23 @@ public class ResendEmailService {
 
         String json = """
                 {
-                  "from": "SmartMeal <onboarding@resend.dev>",
-                  "to": ["%s"],
+                  "sender": {"name": "SmartMeal Planner", "email": "%s"},
+                  "to": [{"email": "%s"}],
                   "subject": "%s",
-                  "text": "%s"
+                  "textContent": "%s"
                 }
-                """.formatted(to, safeSubject, safeBody);
+                """.formatted(senderEmail, to, safeSubject, safeBody);
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create("https://api.resend.com/emails"))
-                .header("Authorization", "Bearer " + apiKey)
+                .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                .header("api-key", apiKey)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
 
         HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 400) {
-            throw new RuntimeException("Resend API error (" + response.statusCode() + "): " + response.body());
+            throw new RuntimeException("Brevo API error (" + response.statusCode() + "): " + response.body());
         }
     }
 }
