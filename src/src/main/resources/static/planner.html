@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Meal Plan — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Create Your Smart Meal Plan</h1>
+        <p class="page-sub">Customize your budget, family size, diet, and allergies — our backend builds the optimal menu.</p>
+      </div>
+    </div>
+
+    <div class="planner-layout">
+      <div class="card">
+        <div id="plannerAlert" class="alert"></div>
+        <form id="plannerForm">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="budget" class="form-label">Total Food Budget (₹)</label>
+              <input id="budget" type="number" class="form-control" value="3000" min="300" max="50000" required />
+            </div>
+            <div class="form-group">
+              <label for="days" class="form-label">Duration (Days)</label>
+              <input id="days" type="number" class="form-control" value="7" min="1" max="14" required />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="people" class="form-label">Family Members</label>
+              <input id="people" type="number" class="form-control" value="3" min="1" max="12" required />
+            </div>
+            <div class="form-group">
+              <label for="diet" class="form-label">Dietary Preference</label>
+              <select id="diet" class="form-control">
+                <option value="ALL" selected>Veg + Non-Veg</option>
+                <option value="VEG">Pure Veg</option>
+                <option value="EGGETARIAN">Eggetarian</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);border:1px solid var(--border);padding:13px 15px;border-radius:12px;">
+            <div>
+              <strong style="font-size:13px;">Include Evening Snacks</strong>
+              <div style="font-size:11px;color:var(--muted);">Adds light Indian snacks (Jhalmuri, Chaat) within your budget</div>
+            </div>
+            <input id="includeSnacks" type="checkbox" style="width:18px;height:18px;cursor:pointer;accent-color:#10b981;" />
+          </div>
+
+          <div class="form-group">
+            <span class="form-label">Food Allergies (Excluded Automatically)</span>
+            <div class="chip-group">
+              <label class="chip-label"><input type="checkbox" name="allergy" value="PEANUTS" checked /><span>Peanuts</span></label>
+              <label class="chip-label"><input type="checkbox" name="allergy" value="DAIRY" /><span>Dairy</span></label>
+              <label class="chip-label"><input type="checkbox" name="allergy" value="EGG" /><span>Eggs</span></label>
+              <label class="chip-label"><input type="checkbox" name="allergy" value="GLUTEN" /><span>Gluten</span></label>
+              <label class="chip-label"><input type="checkbox" name="allergy" value="SOY" /><span>Soy</span></label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="dislikes" class="form-label">Disliked Ingredients (comma separated)</label>
+            <input id="dislikes" type="text" class="form-control" placeholder="e.g. Paneer, Brinjal, Mushroom" />
+          </div>
+
+          <button id="btnGenerate" type="submit" class="btn btn-primary btn-block">Generate Smart Meal Plan →</button>
+        </form>
+      </div>
+
+      <!-- Right Live Budget Preview & Visual Card -->
+      <aside class="food-card">
+        <div class="food-card-img" style="height:210px;">
+          <img src="/images/hero-thali.jpg" alt="Indian Meal Thali" />
+          <span class="price-chip">Live Budget Estimator</span>
+        </div>
+        <div class="food-card-body" style="padding:20px;">
+          <h3 style="font-size:17px;margin-bottom:6px;">Your Budget Breakdown</h3>
+          <p style="margin-bottom:16px;">Auto-updates as you adjust budget, days, or family size.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;border:1px solid var(--border);">
+              <div style="font-size:11px;color:var(--muted);">Per Day Budget</div>
+              <div id="livePerDay" style="font-size:20px;font-weight:800;color:#34d399;">₹429</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;border:1px solid var(--border);">
+              <div style="font-size:11px;color:var(--muted);">Per Person / Day</div>
+              <div id="livePerPerson" style="font-size:20px;font-weight:800;color:#fbbf24;">₹143</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.6;">
+            ✓ Zero back-to-back dish repeats<br/>
+            ✓ Automatic allergy &amp; dislike filtering<br/>
+            ✓ Instant grocery list + 4-shop price match
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/planner.js"></script>
+  <script>SmartMeal.initNavbar("planner");</script>
+</body>
+</html>

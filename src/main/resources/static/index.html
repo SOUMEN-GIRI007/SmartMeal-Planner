@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMeal — Budget Meal Planner &amp; Grocery App</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <!-- Dramatic Food Photo Hero -->
+    <section class="hero-banner">
+      <img src="/images/hero-thali.jpg" alt="Indian Homestyle Thali" class="hero-bg" />
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <span class="hero-tag">● Smart Budget Engine · Spring Boot + MySQL</span>
+        <h1>Cook Better Within Your <span>Budget</span>, Shop Smarter Every Week</h1>
+        <p>Enter your total budget, duration, family size, and food allergies. Instantly generate a balanced Indian meal plan, smart grocery list with live online store redirects, and local retail shop price comparisons.</p>
+        <div class="hero-actions">
+          <a href="/planner.html" class="btn btn-primary">Create Your Meal Plan →</a>
+          <a href="/register.html" class="btn btn-outline">Register with Email OTP</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>₹3,000</strong><span>Sample 7-Day Family Plan</span></div>
+          <div class="hero-stat"><strong>4 Retail Chains</strong><span>DMart, Reliance, Spencer's, Bazaar</span></div>
+          <div class="hero-stat"><strong>1-Click Buy</strong><span>Blinkit, BigBasket, JioMart, Amazon</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Indian Meals Photo Showcase -->
+    <section style="margin-bottom:36px;">
+      <div class="section-heading">
+        <div>
+          <h2>Featured Budget Indian Meals</h2>
+          <p>Everyday nutritious recipes scaled automatically for 1 to 12 family members.</p>
+        </div>
+        <a href="/planner.html" class="btn btn-outline btn-sm">Customize Your Menu →</a>
+      </div>
+
+      <div class="grid-4">
+        <article class="food-card">
+          <div class="food-card-img">
+            <img src="/images/breakfast.jpg" alt="Indian Breakfast Spread" />
+            <span class="price-chip">From ₹24 / person</span>
+          </div>
+          <div class="food-card-body">
+            <span class="badge badge-BREAKFAST">Breakfast</span>
+            <h3>Poha, Idli &amp; Besan Chilla</h3>
+            <p>High-energy morning meals with optional peanut &amp; dairy exclusion.</p>
+          </div>
+        </article>
+
+        <article class="food-card">
+          <div class="food-card-img">
+            <img src="/images/hero-thali.jpg" alt="Dal Rice & Sabzi Thali" />
+            <span class="price-chip">From ₹46 / person</span>
+          </div>
+          <div class="food-card-body">
+            <span class="badge badge-LUNCH">Lunch</span>
+            <h3>Rice, Dal, Rajma &amp; Sabzi</h3>
+            <p>Wholesome midday thalis balanced for protein, fiber, and low cost.</p>
+          </div>
+        </article>
+
+        <article class="food-card">
+          <div class="food-card-img">
+            <img src="/images/lunch-dinner.jpg" alt="Paneer & Egg Curry Dinner" />
+            <span class="price-chip">From ₹38 / person</span>
+          </div>
+          <div class="food-card-body">
+            <span class="badge badge-DINNER">Dinner</span>
+            <h3>Paneer Curry, Khichdi &amp; Egg Curry</h3>
+            <p>Comforting dinners tailored to Pure Veg, Eggetarian, or Non-Veg diets.</p>
+          </div>
+        </article>
+
+        <article class="food-card">
+          <div class="food-card-img">
+            <img src="/images/grocery.jpg" alt="Fresh Indian Groceries" />
+            <span class="price-chip">Auto-Aggregated</span>
+          </div>
+          <div class="food-card-body">
+            <span class="badge badge-SNACKS">Smart Cart</span>
+            <h3>Exact Grocery Quantities</h3>
+            <p>Combined kg, L, and pcs across all days with instant store comparison.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works + Supported Stores -->
+    <section class="grid-3" style="margin-bottom:32px;">
+      <div class="card">
+        <span class="badge badge-LUNCH">Step 01</span>
+        <h3 style="font-size:16px;font-weight:700;margin:6px 0;">Set Budget &amp; Allergies</h3>
+        <p style="font-size:13px;color:var(--muted);">Choose total budget, days, people, and exclude allergens like peanuts, dairy, eggs, gluten, or disliked vegetables.</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-BREAKFAST">Step 02</span>
+        <h3 style="font-size:16px;font-weight:700;margin:6px 0;">Auto-Generate &amp; Save</h3>
+        <p style="font-size:13px;color:var(--muted);">Our Spring Boot greedy budget engine builds a zero-repeat weekly menu with calories, protein, and MySQL history saving.</p>
+      </div>
+      <div class="card">
+        <span class="badge badge-DINNER">Step 03</span>
+        <h3 style="font-size:16px;font-weight:700;margin:6px 0;">Compare &amp; Buy Online</h3>
+        <p style="font-size:13px;color:var(--muted);">Check which local retail store is cheapest, locate it on Google Maps, or order any item directly on Blinkit, BigBasket, or JioMart.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="font-size:15px;font-weight:700;">Integrated Retail &amp; Quick-Commerce Partners</h3>
+          <p style="font-size:12px;color:var(--muted);">Compare local store pricing and redirect directly to top Indian grocery platforms.</p>
+        </div>
+        <a href="/grocery.html" class="btn btn-primary btn-sm">Open Grocery List →</a>
+      </div>
+      <div class="store-strip">
+        <span class="store-pill">DMart</span>
+        <span class="store-pill">Reliance Smart</span>
+        <span class="store-pill">Spencer's</span>
+        <span class="store-pill">Local Bazaar</span>
+        <span class="store-pill">Blinkit ↗</span>
+        <span class="store-pill">BigBasket ↗</span>
+        <span class="store-pill">JioMart ↗</span>
+        <span class="store-pill">Amazon Fresh ↗</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>SmartMeal.initNavbar("home");</script>
+</body>
+</html>

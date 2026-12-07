@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Grocery List &amp; Buy Online — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <section class="page-banner">
+      <img src="/images/grocery.jpg" alt="Fresh Indian Groceries" />
+      <div class="page-banner-inner">
+        <span class="badge badge-BREAKFAST">Smart Shopping Cart</span>
+        <h1 class="page-title" style="margin-top:4px;">Smart Grocery List</h1>
+        <p class="page-sub" style="color:#e2e8f0;">Tick items already in your kitchen or click any store button to buy directly online.</p>
+      </div>
+      <div class="page-banner-inner no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnPrintGrocery" type="button" class="btn btn-outline">Print List</button>
+        <a href="/shops.html" class="btn btn-primary">Compare Retail Shops →</a>
+      </div>
+    </section>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="font-size:16px;">Aggregated Ingredients</strong>
+          <div id="groceryProgressText" style="font-size:12px;color:var(--muted);">0 of 0 items checked</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:var(--muted);">Remaining Estimated Cost</div>
+          <div id="remainingCost" style="font-size:22px;font-weight:800;color:#34d399;">₹0</div>
+        </div>
+      </div>
+
+      <div class="progress-track no-print"><div id="groceryProgressBar" class="progress-fill"></div></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px;">Got</th>
+              <th>Ingredient</th>
+              <th>Total Qty</th>
+              <th>Best Local Shop</th>
+              <th>Est. Price</th>
+              <th class="no-print">Buy Online (Instant Redirect)</th>
+            </tr>
+          </thead>
+          <tbody id="groceryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/results.js"></script>
+  <script>
+    SmartMeal.initNavbar("grocery");
+    initGroceryPage();
+  </script>
+</body>
+</html>

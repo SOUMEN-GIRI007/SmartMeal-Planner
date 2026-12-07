@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register with Email OTP — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <div class="auth-split">
+      <div class="auth-visual">
+        <img src="/images/breakfast.jpg" alt="Indian Breakfast" />
+        <div class="auth-visual-text">
+          <span class="badge badge-LUNCH">Email OTP Verified</span>
+          <h2 style="font-size:24px;font-weight:800;margin-top:6px;">Smart Kitchen, Zero Budget Stress</h2>
+          <p style="font-size:13px;color:#cbd5e1;margin-top:6px;">Save weekly meal plans, track grocery spending, and unlock personalized allergy filters.</p>
+        </div>
+      </div>
+
+      <div class="auth-form-pane">
+        <h1 style="font-size:24px;font-weight:800;">Create Account</h1>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:20px;">Verify your email with a 6-digit OTP to get started.</p>
+
+        <div id="authAlert" class="alert"></div>
+
+        <form id="registerStep1Form">
+          <div class="form-group">
+            <label for="regName" class="form-label">Full Name</label>
+            <input id="regName" type="text" class="form-control" placeholder="e.g. Soumen Giri" required />
+          </div>
+          <div class="form-group">
+            <label for="regEmail" class="form-label">Email Address</label>
+            <input id="regEmail" type="email" class="form-control" placeholder="you@gmail.com" required />
+          </div>
+          <div class="form-group">
+            <label for="regPassword" class="form-label">Password</label>
+            <input id="regPassword" type="password" class="form-control" placeholder="Minimum 6 characters" minlength="6" required />
+          </div>
+          <button id="btnSendOtp" type="submit" class="btn btn-primary btn-block">Send Email OTP</button>
+        </form>
+
+        <form id="registerStep2Form" style="display:none;">
+          <p id="otpSentInfo" style="font-size:13px;color:#cbd5e1;margin-bottom:14px;"></p>
+          <div class="form-group">
+            <label for="regOtp" class="form-label">Enter 6-Digit Email OTP</label>
+            <input id="regOtp" type="text" maxlength="6" pattern="[0-9]{6}" class="form-control otp-input" placeholder="000000" required />
+          </div>
+          <button id="btnVerifyOtp" type="submit" class="btn btn-primary btn-block">Verify OTP &amp; Register</button>
+          <button id="btnResendOtp" type="button" class="btn btn-outline btn-block" style="margin-top:10px;">Resend OTP</button>
+        </form>
+
+        <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:20px;">
+          Already have an account? <a href="/login.html" style="color:#34d399;font-weight:700;text-decoration:none;">Sign In</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/auth.js"></script>
+  <script>SmartMeal.initNavbar("register");</script>
+</body>
+</html>

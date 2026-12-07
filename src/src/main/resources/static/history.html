@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Saved Plans — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">My Saved Meal Plans</h1>
+        <p class="page-sub">Your weekly meal plans stored securely in MySQL.</p>
+      </div>
+      <a href="/planner.html" class="btn btn-primary">+ Create New Plan</a>
+    </div>
+
+    <div id="historyContainer" class="card">
+      <div class="empty-state">Loading saved plans...</div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/history.js"></script>
+  <script>SmartMeal.initNavbar("history");</script>
+</body>
+</html>
