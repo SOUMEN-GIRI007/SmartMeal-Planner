@@ -102,7 +102,15 @@ window.SmartMeal = {
         document.getElementById("navLoginBtn").style.display = "none";
         document.getElementById("navRegBtn").style.display = "none";
         if (user.role === "ROLE_ADMIN") {
-          document.getElementById("navAdminLink").style.display = "inline-block";
+          const navLinks = document.querySelector(".nav-links");
+          if (navLinks) {
+            navLinks.innerHTML = `
+              <a href="/admin.html" class="nav-link ${activePage === "admin" ? "active" : ""}">Admin Panel</a>
+              <a href="/messages.html" class="nav-link ${activePage === "messages" ? "active" : ""}">Admin-to-User Messages</a>
+            `;
+          }
+          const brandLink = document.querySelector(".brand");
+          if (brandLink) brandLink.href = "/admin.html";
         }
       }
     } catch {

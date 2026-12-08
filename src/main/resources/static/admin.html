@@ -91,6 +91,10 @@
         <div class="brand-logo">A</div>
         <span class="brand-title">Smart<span>Meal</span> Admin</span>
       </a>
+      <nav class="nav-links">
+        <a href="/admin.html" class="nav-link active">Admin Panel</a>
+        <a href="/messages.html" class="nav-link">Admin-to-User Messages</a>
+      </nav>
       <div class="nav-auth">
         <span id="adminTopName" class="user-pill">SmartMeal Admin</span>
         <button id="adminRefreshBtn" type="button" class="btn btn-outline btn-sm">↻ Refresh</button>
@@ -143,7 +147,7 @@
         User Queries &amp; Reply <span id="cntFeedback" class="admin-tab-count">0</span>
       </button>
       <button type="button" class="admin-tab-btn" data-tab="secMessages">
-        User-to-User Messages <span id="cntMessages" class="admin-tab-count">0</span>
+        Admin-to-User Messages <span id="cntMessages" class="admin-tab-count">0</span>
       </button>
       <button type="button" class="admin-tab-btn" data-tab="secMeals">
         All Meals &amp; Add Meal <span id="cntMeals" class="admin-tab-count">0</span>
@@ -215,7 +219,7 @@
 
     <!-- TAB 4: USER-TO-USER MESSAGES -->
     <section id="secMessages" class="admin-section card">
-      <h2 style="font-size:18px;font-weight:800;margin-bottom:12px;">All User-to-User Conversations</h2>
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:12px;">Admin-to-User &amp; Peer Messages</h2>
       <div class="table-wrap">
         <table>
           <thead>
