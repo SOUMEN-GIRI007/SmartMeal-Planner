@@ -32,12 +32,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/", "/error", "/index.html", "/login.html", "/register.html",
+                                "/", "/index.html", "/login.html", "/register.html",
                                 "/planner.html", "/meal-plan.html", "/grocery.html", "/shops.html",
-                                "/history.html", "/feedback.html", "/messages.html",
+                                "/history.html", "/feedback.html",
                                 "/css/**", "/js/**", "/images/**",
                                 "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/login",
-                                "/api/meal-plans/generate", "/api/feedback"
+                                "/api/meal-plans/generate", "/api/feedback",
+                                "/api/ai/ask"
                         ).permitAll()
                         .requestMatchers("/admin.html", "/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/meal-plans/**", "/api/messages/**", "/api/feedback/my", "/api/auth/me").authenticated()
