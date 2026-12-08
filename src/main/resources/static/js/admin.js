@@ -1,5 +1,55 @@
+let allUsers = [];
 let allHistory = [];
+let userDietFilter = "ALL";
 let histDietFilter = "ALL";
+
+function showAdminError(html) {
+  const errBox = document.getElementById("adminAuthError");
+  errBox.innerHTML = html;
+  errBox.style.display = "block";
+}
+
+function renderUsersTable() {
+  const esc = SmartMeal.escapeHtml;
+  const filtered = userDietFilter === "ALL"
+    ? allUsers
+    : allUsers.filter(u => (u.dietCategory || "").toUpperCase() === userDietFilter);
+
+  document.getElementById("tblUsers").innerHTML = filtered.length ? filtered.map(u => `
+    <tr>
+      <td>#${u.id}</td>
+      <td style="font-weight:700;">${esc(u.name)}</td>
+      <td>${esc(u.email)}</td>
+      <td><span class="badge ${u.role === "ROLE_ADMIN" ? "badge-BREAKFAST" : "badge-LUNCH"}">${esc(u.role)}</span></td>
+      <td><span class="user-pill">${esc(u.dietCategory || "NOT SET")}</span></td>
+      <td><span class="user-pill">${u.changeCount || 0} plans</span></td>
+      <td>
+        ${u.role === "ROLE_ADMIN"
+          ? '<span style="color:#64748b;font-size:12px;">Protected</span>'
+          : `<button type="button" class="btn btn-danger btn-sm btn-del-user" data-id="${u.id}">Delete</button>`}
+      </td>
+    </tr>
+  `).join("") : '<tr><td colspan="7" class="empty-state">No users in this category.</td></tr>';
+}
+
+function renderHistoryTable() {
+  const esc = SmartMeal.escapeHtml;
+  const filtered = histDietFilter === "ALL"
+    ? allHistory
+    : allHistory.filter(h => (h.dietType || "").toUpperCase() === histDietFilter);
+
+  document.getElementById("tblHistory").innerHTML = filtered.length ? filtered.map(h => `
+    <tr>
+      <td style="font-weight:700;">${esc(h.userName)}</td>
+      <td>${esc(h.userEmail)}</td>
+      <td><span class="badge ${h.dietType === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(h.dietType)}</span></td>
+      <td>₹${Math.round(h.budget || 0)} / <strong style="color:#34d399;">₹${Math.round(h.estimatedCost || 0)}</strong></td>
+      <td>${h.days}d × ${h.peopleCount}p</td>
+      <td style="font-size:12px;color:#cbd5e1;">${esc(h.allergies || "None")}</td>
+      <td><button type="button" class="btn btn-danger btn-sm btn-del-hist" data-id="${h.id}">Delete</button></td>
+    </tr>
+  `).join("") : '<tr><td colspan="7" class="empty-state">No history records found.</td></tr>';
+}
 
 async function loadAdminPanel() {
   const esc = SmartMeal.escapeHtml;
@@ -9,7 +59,7 @@ async function loadAdminPanel() {
   try {
     const meRes = await fetch("/api/auth/me", { credentials: "same-origin" });
     if (!meRes.ok) {
-      showAdminError('Please login with <strong>admin@smartmeal.com / admin123</strong> on the <a href="/login.html" style="color:#34d399;">Login Page</a>.');
+      showAdminError('Please login as Admin on the <a href="/login.html" style="color:#34d399;">Login Page</a>.');
       return;
     }
     const me = await meRes.json();
@@ -17,56 +67,63 @@ async function loadAdminPanel() {
       showAdminError("Access denied: ROLE_ADMIN required.");
       return;
     }
+
     document.getElementById("adminTopName").textContent = me.name;
     document.getElementById("adminDisplayName").textContent = me.name;
     document.getElementById("adminDisplayEmail").textContent = me.email;
 
-    const [usersRes, histRes, fbRes, mealsRes] = await Promise.all([
+    const [usersRes, histRes, fbRes, msgRes, mealsRes] = await Promise.all([
       fetch("/api/admin/customers", { credentials: "same-origin" }),
       fetch("/api/admin/history", { credentials: "same-origin" }),
       fetch("/api/admin/feedback", { credentials: "same-origin" }),
+      fetch("/api/admin/user-messages", { credentials: "same-origin" }),
       fetch("/api/admin/dishes", { credentials: "same-origin" })
     ]);
 
-    const users = usersRes.ok ? await usersRes.json() : [];
+    allUsers = usersRes.ok ? await usersRes.json() : [];
     allHistory = histRes.ok ? await histRes.json() : [];
     const feedbacks = fbRes.ok ? await fbRes.json() : [];
+    const messages = msgRes.ok ? await msgRes.json() : [];
     const meals = mealsRes.ok ? await mealsRes.json() : [];
 
-    document.getElementById("cntUsers").textContent = users.length;
-    document.getElementById("cntHistory").textContent = allHistory.length;
-    document.getElementById("cntFeedback").textContent = feedbacks.length;
-    document.getElementById("cntMeals").textContent = meals.length;
+    ["Users", "History", "Feedback", "Messages", "Meals"].forEach((k, idx) => {
+      const val = [allUsers.length, allHistory.length, feedbacks.length, messages.length, meals.length][idx];
+      const cnt = document.getElementById("cnt" + k);
+      const kpi = document.getElementById("kpi" + k);
+      if (cnt) cnt.textContent = val;
+      if (kpi) kpi.textContent = val;
+    });
 
-    document.getElementById("tblUsers").innerHTML = users.map(u => `
-      <tr>
-        <td>#${u.id}</td>
-        <td style="font-weight:700;">${esc(u.name)}</td>
-        <td>${esc(u.email)}</td>
-        <td><span class="badge ${u.role === "ROLE_ADMIN" ? "badge-BREAKFAST" : "badge-LUNCH"}">${esc(u.role)}</span></td>
-        <td><span class="user-pill">${u.changeCount || 0} plans</span></td>
-      </tr>
-    `).join("") || '<tr><td colspan="5" class="empty-state">No users yet.</td></tr>';
-
+    renderUsersTable();
     renderHistoryTable();
 
     document.getElementById("adminFeedbackList").innerHTML = feedbacks.length ? feedbacks.map(f => `
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <span class="badge ${f.status === "REPLIED" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(f.category)} · ${esc(f.status)}</span>
-          <span style="font-size:11px;color:var(--muted);">${esc(f.userEmail)}</span>
+          <button type="button" class="btn btn-danger btn-sm btn-del-fb" data-id="${f.id}">Delete</button>
         </div>
         <h3 style="font-size:15px;font-weight:800;">${esc(f.subject)}</h3>
-        <p style="font-size:12px;color:var(--muted);margin-bottom:6px;">From: ${esc(f.userName)}</p>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:6px;">From: ${esc(f.userName)} (${esc(f.userEmail)})</p>
         <p style="font-size:13px;color:#e2e8f0;margin-bottom:12px;">${esc(f.message)}</p>
         <div style="display:flex;gap:8px;">
-          <input type="text" class="form-control reply-box" data-id="${f.id}" value="${esc(f.adminReply || "")}" placeholder="Reply to user..." />
+          <input type="text" class="form-control reply-box" data-id="${f.id}" value="${esc(f.adminReply || "")}" placeholder="Type Admin reply..." />
           <button type="button" class="btn btn-primary btn-sm btn-reply-send" data-id="${f.id}">Reply</button>
         </div>
       </div>
     `).join("") : '<div class="card empty-state" style="grid-column:1/-1;">No user questions or feedback yet.</div>';
 
-    document.getElementById("tblMeals").innerHTML = meals.map(m => `
+    document.getElementById("tblMessages").innerHTML = messages.length ? messages.map(m => `
+      <tr>
+        <td><strong>${esc(m.senderName)}</strong><div style="font-size:11px;color:#94a3b8;">${esc(m.senderEmail)}</div></td>
+        <td><strong>${esc(m.receiverName)}</strong><div style="font-size:11px;color:#94a3b8;">${esc(m.receiverEmail)}</div></td>
+        <td style="max-width:340px;">${esc(m.content)}</td>
+        <td style="font-size:11px;color:#94a3b8;">${m.createdAt ? new Date(m.createdAt).toLocaleString() : "-"}</td>
+        <td><button type="button" class="btn btn-danger btn-sm btn-del-msg" data-id="${m.id}">Delete</button></td>
+      </tr>
+    `).join("") : '<tr><td colspan="5" class="empty-state">No user-to-user messages yet.</td></tr>';
+
+    document.getElementById("tblMeals").innerHTML = meals.length ? meals.map(m => `
       <tr>
         <td style="font-weight:700;">${esc(m.name)}</td>
         <td><span class="badge badge-${esc(m.mealType)}">${esc(m.mealType)}</span></td>
@@ -75,104 +132,136 @@ async function loadAdminPanel() {
         <td>${m.calories || 0} kcal · ${m.proteinGrams || 0}g</td>
         <td><button type="button" class="btn btn-danger btn-sm btn-del-meal" data-id="${m.id}">Delete</button></td>
       </tr>
-    `).join("");
-  } catch {
+    `).join("") : '<tr><td colspan="6" class="empty-state">No dishes found.</td></tr>';
+  } catch (err) {
+    console.error(err);
     SmartMeal.showToast("Failed to load admin data.");
   }
 }
 
-function showAdminError(html) {
-  document.querySelectorAll(".admin-section").forEach(s => { s.style.display = "none"; });
-  const errBox = document.getElementById("adminAuthError");
-  errBox.innerHTML = html;
-  errBox.style.display = "block";
-}
-
-function renderHistoryTable() {
-  const esc = SmartMeal.escapeHtml;
-  const rows = allHistory.filter(h => {
-    if (histDietFilter === "ALL") return true;
-    if (histDietFilter === "NON_VEG") return h.dietType === "NON_VEG" || h.dietType === "ALL";
-    return h.dietType === histDietFilter;
+document.addEventListener("DOMContentLoaded", () => {
+  // Tab switching
+  document.querySelectorAll(".admin-tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".admin-tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".admin-section").forEach(s => s.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
   });
 
-  document.getElementById("tblHistory").innerHTML = rows.length ? rows.map(h => `
-    <tr>
-      <td><strong>${esc(h.userName)}</strong><div style="font-size:11px;color:var(--muted);">${esc(h.userEmail)}</div></td>
-      <td style="font-weight:800;">₹${Math.round(h.budget)}</td>
-      <td>${h.peopleCount} people · ${h.days}d</td>
-      <td><span class="badge ${h.dietType === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(h.dietType)}</span></td>
-      <td style="color:#34d399;font-weight:700;">₹${Math.round(h.estimatedCost)}</td>
-      <td style="font-size:12px;">${esc(h.allergies || "None")}</td>
-    </tr>
-  `).join("") : '<tr><td colspan="6" class="empty-state">No meal history in this diet category.</td></tr>';
-}
-
-document.querySelectorAll(".admin-nav-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".admin-nav-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll(".admin-section").forEach(s => { s.style.display = "none"; });
-    document.getElementById(`sec-${btn.dataset.section}`).style.display = "block";
+  // Diet filter pills for Users
+  document.querySelectorAll("#userDietFilters .diet-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#userDietFilters .diet-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      userDietFilter = btn.dataset.diet;
+      renderUsersTable();
+    });
   });
-});
 
-document.querySelectorAll(".hist-filter").forEach(btn => {
-  btn.addEventListener("click", () => {
-    histDietFilter = btn.dataset.diet;
-    document.querySelectorAll(".hist-filter").forEach(b => { b.classList.remove("btn-primary"); b.classList.add("btn-outline"); });
-    btn.classList.remove("btn-outline");
-    btn.classList.add("btn-primary");
-    renderHistoryTable();
+  // Diet filter pills for History
+  document.querySelectorAll("#histDietFilters .diet-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#histDietFilters .diet-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      histDietFilter = btn.dataset.diet;
+      renderHistoryTable();
+    });
   });
-});
 
-document.getElementById("adminFeedbackList").addEventListener("click", async e => {
-  const btn = e.target.closest(".btn-reply-send");
-  if (!btn) return;
-  const id = btn.dataset.id;
-  const input = document.querySelector(`.reply-box[data-id="${id}"]`);
-  const reply = input ? input.value.trim() : "";
-  if (!reply) return SmartMeal.showToast("Type a reply first.");
-
-  const res = await fetch(`/api/admin/feedback/${id}/reply`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
-    body: JSON.stringify({ reply })
+  // Refresh & Logout
+  document.getElementById("adminRefreshBtn").addEventListener("click", loadAdminPanel);
+  document.getElementById("adminLogoutBtn").addEventListener("click", async () => {
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    window.location.href = "/login.html";
   });
-  if (res.ok) { SmartMeal.showToast("Reply sent to user!"); loadAdminPanel(); }
-});
 
-document.getElementById("tblMeals").addEventListener("click", async e => {
-  const btn = e.target.closest(".btn-del-meal");
-  if (!btn) return;
-  const res = await fetch(`/api/admin/dishes/${btn.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
-  if (res.ok) { SmartMeal.showToast("Meal deleted!"); loadAdminPanel(); }
-});
-
-document.getElementById("addDishForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const res = await fetch("/api/admin/dishes", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
-    body: JSON.stringify({
-      name: document.getElementById("dishName").value.trim(),
-      mealType: document.getElementById("dishMealType").value,
-      dietType: document.getElementById("dishDietType").value,
-      baseCostPerPerson: Number(document.getElementById("dishCost").value),
-      calories: Number(document.getElementById("dishCal").value),
-      proteinGrams: Number(document.getElementById("dishProt").value)
-    })
+  // Add Meal
+  document.getElementById("addMealForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const payload = {
+      name: document.getElementById("mealName").value.trim(),
+      mealType: document.getElementById("mealType").value,
+      dietType: document.getElementById("mealDiet").value,
+      baseCostPerPerson: Number(document.getElementById("mealCost").value),
+      calories: Number(document.getElementById("mealCal").value),
+      proteinGrams: Number(document.getElementById("mealProt").value)
+    };
+    const res = await fetch("/api/admin/dishes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) {
+      SmartMeal.showToast("New dish added!");
+      e.target.reset();
+      loadAdminPanel();
+    } else {
+      SmartMeal.showToast("Failed to add dish.");
+    }
   });
-  if (res.ok) { SmartMeal.showToast("Meal added!"); e.target.reset(); loadAdminPanel(); }
-});
 
-document.getElementById("btnAdminLogout").addEventListener("click", async () => {
-  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-  window.location.href = "/login.html";
-});
+  // Global delegated click handlers for Delete & Reply
+  document.addEventListener("click", async e => {
+    const delUser = e.target.closest(".btn-del-user");
+    if (delUser) {
+      if (!confirm("Delete this user?")) return;
+      const res = await fetch(`/api/admin/customers/${delUser.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+      SmartMeal.showToast(res.ok ? "User deleted" : "Could not delete user");
+      loadAdminPanel();
+      return;
+    }
 
-document.getElementById("btnRefreshAdmin").addEventListener("click", loadAdminPanel);
-loadAdminPanel();
+    const delHist = e.target.closest(".btn-del-hist");
+    if (delHist) {
+      const res = await fetch(`/api/admin/history/${delHist.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+      SmartMeal.showToast(res.ok ? "History deleted" : "Delete failed");
+      loadAdminPanel();
+      return;
+    }
+
+    const delFb = e.target.closest(".btn-del-fb");
+    if (delFb) {
+      const res = await fetch(`/api/admin/feedback/${delFb.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+      SmartMeal.showToast(res.ok ? "Query deleted" : "Delete failed");
+      loadAdminPanel();
+      return;
+    }
+
+    const replyBtn = e.target.closest(".btn-reply-send");
+    if (replyBtn) {
+      const id = replyBtn.dataset.id;
+      const input = document.querySelector(`.reply-box[data-id="${id}"]`);
+      const reply = input ? input.value.trim() : "";
+      if (!reply) return;
+      const res = await fetch(`/api/admin/feedback/${id}/reply`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ reply })
+      });
+      SmartMeal.showToast(res.ok ? "Reply sent to user!" : "Reply failed");
+      loadAdminPanel();
+      return;
+    }
+
+    const delMsg = e.target.closest(".btn-del-msg");
+    if (delMsg) {
+      const res = await fetch(`/api/admin/user-messages/${delMsg.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+      SmartMeal.showToast(res.ok ? "Message deleted" : "Delete failed");
+      loadAdminPanel();
+      return;
+    }
+
+    const delMeal = e.target.closest(".btn-del-meal");
+    if (delMeal) {
+      const res = await fetch(`/api/admin/dishes/${delMeal.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+      SmartMeal.showToast(res.ok ? "Dish deleted" : "Delete failed");
+      loadAdminPanel();
+    }
+  });
+
+  loadAdminPanel();
+});
