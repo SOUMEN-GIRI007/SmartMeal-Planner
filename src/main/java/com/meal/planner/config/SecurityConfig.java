@@ -41,7 +41,7 @@ public class SecurityConfig {
                                 "/history.html", "/feedback.html",
                                 "/css/**", "/js/**", "/images/**",
                                 "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/login",
-                                "/api/meal-plans/generate", "/api/feedback", "/api/ai/ask"
+                                "/api/meal-plans/generate", "/api/feedback"
                         ).permitAll()
 
 

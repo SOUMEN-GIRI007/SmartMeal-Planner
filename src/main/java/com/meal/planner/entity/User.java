@@ -23,13 +23,4 @@ public class User {
 
     @Column(nullable = false)
     private String role; // "ROLE_USER" or "ROLE_ADMIN"
-
-    @Column(name = "default_diet")
-    private String defaultDiet;
-
-    @Column(name = "default_people")
-    private Integer defaultPeople;
-
-    @Column(name = "default_allergies")
-    private String defaultAllergies;
 }
