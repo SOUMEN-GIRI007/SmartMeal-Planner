@@ -39,26 +39,6 @@ try {
   }
 } catch {}
 
-
-// Sync saved preferences from MySQL if logged in
-(async () => {
-  try {
-    const res = await fetch("/api/auth/me", { credentials: "same-origin" });
-    if (res.ok) {
-      const u = await res.json();
-      if (u.defaultDiet) document.getElementById("diet").value = u.defaultDiet;
-      if (u.defaultPeople) document.getElementById("people").value = u.defaultPeople;
-      if (u.defaultAllergies) {
-        const list = u.defaultAllergies.split(",").map(s => s.trim());
-        document.querySelectorAll('input[name="allergy"]').forEach(el => {
-          el.checked = list.includes(el.value);
-        });
-      }
-      updateLiveEstimator();
-    }
-  } catch {}
-})();
-
 if (form) {
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -86,7 +66,6 @@ if (form) {
       if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
       localStorage.setItem("smartmeal_prefs", JSON.stringify(payload));
-      fetch("/api/auth/preferences", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) }).catch(() => {});
       SmartMeal.saveActivePlan(payload, data);
       window.location.href = "/meal-plan.html";
     } catch (err) {

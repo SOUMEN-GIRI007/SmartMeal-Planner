@@ -74,30 +74,6 @@ function initMealPlanPage() {
     </article>
   `).join("");
 
-  const nutCanvas = document.getElementById("mealNutritionChart");
-  if (nutCanvas && window.Chart && days && days.length) {
-    const labels = days.map(d => `Day ${d.dayNumber}`);
-    const costs = days.map(d => Math.round(d.dayCost || 0));
-    const cals = days.map(d => (d.meals || []).reduce((acc, m) => acc + (m.calories || 0), 0));
-    new Chart(nutCanvas, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [
-          { label: "Daily Cost (₹)", data: costs, backgroundColor: "#e11d48", borderRadius: 5 },
-          { label: "Daily Calories (kcal)", data: cals, backgroundColor: "#10b981", borderRadius: 5 }
-        ]
-      },
-      options: {
-        plugins: { legend: { labels: { color: "#f8fafc" } } },
-        scales: {
-          y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.15)" } },
-          x: { ticks: { color: "#f8fafc" }, grid: { display: false } }
-        }
-      }
-    });
-  }
-
   document.getElementById("btnSaveMySql").addEventListener("click", async () => {
     try {
       const res = await fetch("/api/meal-plans/save", {
