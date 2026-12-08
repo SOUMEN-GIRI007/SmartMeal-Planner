@@ -38,10 +38,10 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/", "/index.html", "/login.html", "/register.html",
                                 "/planner.html", "/meal-plan.html", "/grocery.html", "/shops.html",
-                                "/history.html", "/feedback.html",
+                                "/history.html", "/feedback.html", "/messages.html",
                                 "/css/**", "/js/**", "/images/**",
                                 "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/login",
-                                "/api/meal-plans/generate", "/api/feedback"
+                                "/api/meal-plans/generate", "/api/feedback", "/api/ai/ask"
                         ).permitAll()
 
 

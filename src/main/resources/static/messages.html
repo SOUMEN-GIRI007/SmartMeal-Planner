@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User-to-User Messages — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <section class="page-banner">
+      <img src="/images/breakfast.jpg" alt="SmartMeal Community Chat" />
+      <div class="page-banner-inner">
+        <span class="badge badge-BREAKFAST">Community</span>
+        <h1 class="page-title" style="margin-top:4px;">User-to-User Messages</h1>
+        <p class="page-sub" style="color:#e2e8f0;">Share budget meal ideas, grocery tips, and recipes directly with other SmartMeal members.</p>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">Send Direct Message</h2>
+        <div id="msgAlert" class="alert"></div>
+        <form id="msgForm">
+          <div class="form-group">
+            <label for="receiverEmail">Select Recipient</label>
+            <select id="receiverEmail" class="form-control" required>
+              <option value="">Loading users...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="msgContent">Message</label>
+            <textarea id="msgContent" rows="4" class="form-control" placeholder="Write your message..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Send Message →</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">Inbox &amp; Sent Messages</h2>
+        <div id="msgThreads" style="display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;">
+          <p style="color:var(--muted);font-size:13px;">Loading messages...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    SmartMeal.initNavbar("messages");
+
+    async function loadUsersAndMessages() {
+      const selectEl = document.getElementById("receiverEmail");
+      const threadsEl = document.getElementById("msgThreads");
+      try {
+        const [uRes, inRes, sentRes] = await Promise.all([
+          fetch("/api/messages/users", { credentials: "same-origin" }),
+          fetch("/api/messages/inbox", { credentials: "same-origin" }),
+          fetch("/api/messages/sent", { credentials: "same-origin" })
+        ]);
+        if (uRes.status === 401) {
+          selectEl.innerHTML = '<option value="">Login required</option>';
+          threadsEl.innerHTML = '<p style="color:var(--muted);font-size:13px;">Please <a href="/login.html" style="color:#34d399;">login</a> to send and read messages.</p>';
+          return;
+        }
+        const users = await uRes.json();
+        selectEl.innerHTML = users.length
+          ? users.map(u => `<option value="${SmartMeal.escapeHtml(u.email)}">${SmartMeal.escapeHtml(u.name)} (${SmartMeal.escapeHtml(u.email)})</option>`).join("")
+          : '<option value="">No other users found</option>';
+
+        const inbox = await inRes.json();
+        const sent = await sentRes.json();
+        const all = [
+          ...inbox.map(m => ({ ...m, dir: "IN" })),
+          ...sent.map(m => ({ ...m, dir: "OUT" }))
+        ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        threadsEl.innerHTML = all.length ? all.map(m => `
+          <div style="background:${m.dir === "IN" ? "#0f172a" : "#1e293b"};border:1px solid #334155;border-radius:10px;padding:10px 12px;">
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">
+              ${m.dir === "IN"
+                ? `<strong>From:</strong> ${SmartMeal.escapeHtml(m.senderName)}`
+                : `<strong>To:</strong> ${SmartMeal.escapeHtml(m.receiverName)}`}
+            </div>
+            <div style="font-size:13.5px;color:#f8fafc;">${SmartMeal.escapeHtml(m.content)}</div>
+          </div>
+        `).join("") : '<p style="color:var(--muted);font-size:13px;">No messages yet.</p>';
+      } catch {
+        threadsEl.innerHTML = '<p style="color:#f87171;font-size:13px;">Could not load messages.</p>';
+      }
+    }
+
+    document.getElementById("msgForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const alertEl = document.getElementById("msgAlert");
+      alertEl.className = "alert";
+      try {
+        const res = await fetch("/api/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            receiverEmail: document.getElementById("receiverEmail").value,
+            content: document.getElementById("msgContent").value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to send");
+        alertEl.textContent = "Message sent!";
+        alertEl.className = "alert show alert-success";
+        document.getElementById("msgContent").value = "";
+        loadUsersAndMessages();
+      } catch (err) {
+        alertEl.textContent = err.message;
+        alertEl.className = "alert show alert-error";
+      }
+    });
+
+    loadUsersAndMessages();
+  </script>
+</body>
+</html>

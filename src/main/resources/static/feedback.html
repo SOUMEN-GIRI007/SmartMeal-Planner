@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ask Admin &amp; Dish Requests — SmartMeal</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="navbarHost"></div>
+
+  <main class="page-wrap">
+    <section class="page-banner">
+      <img src="/images/hero-thali.jpg" alt="Ask SmartMeal Admin" />
+      <div class="page-banner-inner">
+        <span class="badge badge-LUNCH">Support &amp; Requests</span>
+        <h1 class="page-title" style="margin-top:4px;">Ask Admin / Request a Dish</h1>
+        <p class="page-sub" style="color:#e2e8f0;">Send feedback, ask nutrition questions, or request new Indian dishes. Admins reply directly here.</p>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">Submit Query / Feedback</h2>
+        <div id="fbAlert" class="alert"></div>
+        <form id="fbForm">
+          <div class="form-group">
+            <label for="fbCategory">Category</label>
+            <select id="fbCategory" class="form-control">
+              <option value="DISH_REQUEST">Request New Dish</option>
+              <option value="QUESTION">Ask a Question</option>
+              <option value="FEEDBACK">App Feedback</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fbSubject">Subject</label>
+            <input id="fbSubject" type="text" class="form-control" placeholder="e.g., Add Paneer Tikka Masala" required />
+          </div>
+          <div class="form-group">
+            <label for="fbMessage">Message</label>
+            <textarea id="fbMessage" rows="4" class="form-control" placeholder="Write your message or dish details..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Send to Admin →</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:12px;">My Queries &amp; Admin Replies</h2>
+        <div id="myFeedbackList" style="display:flex;flex-direction:column;gap:12px;">
+          <p style="color:var(--muted);font-size:13px;">Loading your submitted queries...</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script>
+    SmartMeal.initNavbar("feedback");
+
+    async function loadMyFeedback() {
+      const listEl = document.getElementById("myFeedbackList");
+      try {
+        const res = await fetch("/api/feedback/my", { credentials: "same-origin" });
+        if (res.status === 401) {
+          listEl.innerHTML = '<p style="color:var(--muted);font-size:13px;">Please <a href="/login.html" style="color:#34d399;">login</a> to track Admin replies.</p>';
+          return;
+        }
+        const items = await res.json();
+        if (!items.length) {
+          listEl.innerHTML = '<p style="color:var(--muted);font-size:13px;">No queries submitted yet.</p>';
+          return;
+        }
+        listEl.innerHTML = items.map(f => `
+          <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <strong style="font-size:14px;">${SmartMeal.escapeHtml(f.subject)}</strong>
+              <span class="badge ${f.status === "REPLIED" ? "badge-BREAKFAST" : "badge-DINNER"}">${SmartMeal.escapeHtml(f.status)}</span>
+            </div>
+            <p style="font-size:13px;color:#cbd5e1;margin-bottom:6px;">${SmartMeal.escapeHtml(f.message)}</p>
+            ${f.adminReply ? `<div style="background:#064e3b;color:#d1fae5;padding:8px 10px;border-radius:8px;font-size:12.5px;"><strong>Admin Reply:</strong> ${SmartMeal.escapeHtml(f.adminReply)}</div>` : ""}
+          </div>
+        `).join("");
+      } catch {
+        listEl.innerHTML = '<p style="color:#f87171;font-size:13px;">Could not load queries.</p>';
+      }
+    }
+
+    document.getElementById("fbForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const alertEl = document.getElementById("fbAlert");
+      alertEl.className = "alert";
+      try {
+        const res = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            category: document.getElementById("fbCategory").value,
+            subject: document.getElementById("fbSubject").value.trim(),
+            message: document.getElementById("fbMessage").value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to send");
+        alertEl.textContent = "Sent to Admin successfully!";
+        alertEl.className = "alert show alert-success";
+        document.getElementById("fbForm").reset();
+        loadMyFeedback();
+      } catch (err) {
+        alertEl.textContent = err.message;
+        alertEl.className = "alert show alert-error";
+      }
+    });
+
+    loadMyFeedback();
+  </script>
+</body>
+</html>
