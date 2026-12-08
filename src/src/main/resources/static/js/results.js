@@ -64,39 +64,12 @@ function initMealPlanPage() {
                 <div style="font-size:11px;color:var(--muted);">${m.calories || 0} kcal · ${m.protein || 0}g protein · ${esc(m.diet)}</div>
               </div>
             </div>
-            <div style="text-align:right;">
-              <div style="font-size:14px;font-weight:800;color:#34d399;white-space:nowrap;">₹${Math.round(m.costForFamily)}</div>
-              <button type="button" class="btn btn-outline btn-sm no-print" style="margin-top:4px;padding:2px 8px;font-size:11px;" onclick="SmartMeal.askAiPreset('Give 5 short home-style cooking steps for ${esc(m.dishName)} for ${request.people} people.')">AI Steps ✨</button>
-            </div>
+            <div style="font-size:14px;font-weight:800;color:#34d399;white-space:nowrap;">₹${Math.round(m.costForFamily)}</div>
           </div>
         `).join("")}
       </div>
     </article>
   `).join("");
-
-  const nutCanvas = document.getElementById("mealNutritionChart");
-  if (nutCanvas && window.Chart && days && days.length) {
-    const labels = days.map(d => `Day ${d.dayNumber}`);
-    const costs = days.map(d => Math.round(d.dayCost || 0));
-    const cals = days.map(d => (d.meals || []).reduce((acc, m) => acc + (m.calories || 0), 0));
-    new Chart(nutCanvas, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [
-          { label: "Daily Cost (₹)", data: costs, backgroundColor: "#e11d48", borderRadius: 5 },
-          { label: "Daily Calories (kcal)", data: cals, backgroundColor: "#10b981", borderRadius: 5 }
-        ]
-      },
-      options: {
-        plugins: { legend: { labels: { color: "#f8fafc" } } },
-        scales: {
-          y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.15)" } },
-          x: { ticks: { color: "#f8fafc" }, grid: { display: false } }
-        }
-      }
-    });
-  }
 
   document.getElementById("btnSaveMySql").addEventListener("click", async () => {
     try {
@@ -168,16 +141,6 @@ function initGroceryPage() {
   });
 
   document.getElementById("btnPrintGrocery").addEventListener("click", () => window.print());
-  const waBtn = document.getElementById("btnWhatsappGrocery");
-  if (waBtn) {
-    waBtn.addEventListener("click", () => {
-      const pending = groceryList.filter(i => !checked[i.ingredientId]);
-      const items = pending.length ? pending : groceryList;
-      const lines = items.map(i => `• ${i.name}: ${SmartMeal.formatQty(i.totalQty, i.unit)} (~₹${Math.round(i.bestPrice)})`);
-      const text = `*SmartMeal Grocery List* (${active.request.days} days, ${active.request.people} people)\n\n` + lines.join("\n");
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
-    });
-  }
   renderTable();
 }
 
@@ -223,28 +186,4 @@ function initShopsPage() {
     }).join("");
     return `<tr><td style="font-weight:700;">${esc(item.name)}</td>${cells}</tr>`;
   }).join("");
-
-  const chartCanvas = document.getElementById("shopComparisonChart");
-  if (chartCanvas && window.Chart && shopComparison && shopComparison.length) {
-    new Chart(chartCanvas, {
-      type: "bar",
-      data: {
-        labels: shopComparison.map(s => s.shopName),
-        datasets: [{
-          label: "Total Cart Cost (₹)",
-          data: shopComparison.map(s => Math.round(s.totalCartCost)),
-          backgroundColor: shopComparison.map((_, i) => i === 0 ? "#10b981" : "#e11d48"),
-          borderRadius: 6
-        }]
-      },
-      options: {
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(148,163,184,0.15)" } },
-          x: { ticks: { color: "#f8fafc" }, grid: { display: false } }
-        }
-      }
-    });
-  }
-
 }
