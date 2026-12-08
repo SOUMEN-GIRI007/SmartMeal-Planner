@@ -20,42 +20,28 @@ public class AdminController {
     private final UserPlanLogRepository planLogRepository;
     private final DishRepository dishRepository;
     private final UserFeedbackRepository feedbackRepository;
+    private final UserMessageRepository userMessageRepository;
 
-    private Map<String, Object> toDishDto(Dish d) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("id", d.getId());
-        m.put("name", d.getName());
-        m.put("mealType", d.getMealType());
-        m.put("dietType", d.getDietType());
-        m.put("baseCostPerPerson", d.getBaseCostPerPerson());
-        m.put("calories", d.getCalories());
-        m.put("proteinGrams", d.getProteinGrams());
-        return m;
-    }
-
-    // All Users with their latest Diet (VEG / EGGETARIAN / NON_VEG), Budget, Family Size & Plan Count
     @GetMapping("/customers")
     public ResponseEntity<List<Map<String, Object>>> getAllUsers() {
         List<Map<String, Object>> rows = userRepository.findAll().stream().map(u -> {
-            List<UserPlanLog> logs = planLogRepository.findByUserEmailOrderByCreatedAtDesc(u.getEmail());
-            UserPlanLog latest = logs.isEmpty() ? null : logs.get(0);
-
+            long changes = planLogRepository.countByUserEmail(u.getEmail());
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", u.getId());
             row.put("name", u.getName());
             row.put("email", u.getEmail());
             row.put("role", u.getRole());
-            row.put("changeCount", logs.size());
-            row.put("latestDiet", latest != null ? latest.getDietType() : "NONE");
-            row.put("latestBudget", latest != null ? latest.getBudget() : null);
-            row.put("latestPeople", latest != null ? latest.getPeopleCount() : null);
-            row.put("latestDays", latest != null ? latest.getDays() : null);
+            row.put("changeCount", changes);
             return row;
         }).toList();
         return ResponseEntity.ok(rows);
     }
 
-    // All Feedback / Queries sent by users + Admin Reply
+    @GetMapping("/history")
+    public ResponseEntity<List<UserPlanLog>> getAllHistory() {
+        return ResponseEntity.ok(planLogRepository.findAllByOrderByCreatedAtDesc());
+    }
+
     @GetMapping("/feedback")
     public ResponseEntity<List<UserFeedback>> getAllFeedback() {
         return ResponseEntity.ok(feedbackRepository.findAllByOrderByCreatedAtDesc());
@@ -70,29 +56,19 @@ public class AdminController {
         return ResponseEntity.ok(feedbackRepository.save(fb));
     }
 
-    // Meals CRUD: Read, Add, Update, Remove (safe Map serialization — zero circular JSON!)
+    @GetMapping("/user-messages")
+    public ResponseEntity<List<UserMessage>> getAllUserMessages() {
+        return ResponseEntity.ok(userMessageRepository.findAll());
+    }
+
     @GetMapping("/dishes")
-    public ResponseEntity<List<Map<String, Object>>> getAllDishes() {
-        return ResponseEntity.ok(dishRepository.findAll().stream().map(this::toDishDto).toList());
+    public ResponseEntity<List<Dish>> getAllDishes() {
+        return ResponseEntity.ok(dishRepository.findAll());
     }
 
     @PostMapping("/dishes")
-    public ResponseEntity<Map<String, Object>> addDish(@RequestBody Dish dish) {
-        Dish saved = dishRepository.save(dish);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toDishDto(saved));
-    }
-
-    @PutMapping("/dishes/{id}")
-    public ResponseEntity<Map<String, Object>> updateDish(@PathVariable Long id, @RequestBody Dish req) {
-        Dish existing = dishRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Dish not found"));
-        existing.setName(req.getName());
-        existing.setMealType(req.getMealType());
-        existing.setDietType(req.getDietType());
-        existing.setBaseCostPerPerson(req.getBaseCostPerPerson());
-        existing.setCalories(req.getCalories());
-        existing.setProteinGrams(req.getProteinGrams());
-        return ResponseEntity.ok(toDishDto(dishRepository.save(existing)));
+    public ResponseEntity<Dish> addDish(@RequestBody Dish dish) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(dishRepository.save(dish));
     }
 
     @DeleteMapping("/dishes/{id}")

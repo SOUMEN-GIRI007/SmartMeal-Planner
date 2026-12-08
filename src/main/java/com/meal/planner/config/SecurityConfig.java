@@ -29,21 +29,33 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // REST API fetch() calls-er jonno CSRF disable
                 .csrf(csrf -> csrf.disable())
+
                 .authorizeHttpRequests(auth -> auth
+                        // Public frontend files & auth endpoints
+
                         .requestMatchers(
                                 "/", "/index.html", "/login.html", "/register.html",
                                 "/planner.html", "/meal-plan.html", "/grocery.html", "/shops.html",
                                 "/history.html", "/feedback.html",
                                 "/css/**", "/js/**", "/images/**",
                                 "/api/auth/send-otp", "/api/auth/verify-otp", "/api/auth/login",
-                                "/api/meal-plans/generate", "/api/feedback",
-                                "/api/ai/ask"
+                                "/api/meal-plans/generate", "/api/feedback", "/api/ai/ask"
                         ).permitAll()
+
+
+                        // Admin-only routes (DB-te role "ROLE_ADMIN" thakbe)
                         .requestMatchers("/admin.html", "/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/meal-plans/**", "/api/messages/**", "/api/feedback/my", "/api/auth/me").authenticated()
+
+                        // Logged-in user routes (Save plan, History, Delete, /me)
+                        .requestMatchers("/api/meal-plans/**", "/api/auth/me").authenticated()
+                        .requestMatchers("/api/meal-plans/**", "/api/messages/**", "/api/auth/me").authenticated()
+
                         .anyRequest().authenticated()
                 )
+
+                // Clean JSON logout for REST frontend
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
                         .invalidateHttpSession(true)

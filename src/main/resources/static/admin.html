@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin Panel — SmartMeal</title>
-  <link rel="stylesheet" href="/css/style.css?v=4" />
+  <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
   <header class="navbar no-print">
@@ -29,16 +29,20 @@
       </div>
 
       <button type="button" class="admin-nav-btn active" data-section="users">
-        <span>All Users (Diet Wise)</span>
+        <span>All Users</span>
         <span id="cntUsers" class="count-pill">0</span>
       </button>
-      <button type="button" class="admin-nav-btn" data-section="meals">
-        <span>Meals (Add / Update / Remove)</span>
-        <span id="cntMeals" class="count-pill">0</span>
+      <button type="button" class="admin-nav-btn" data-section="history">
+        <span>Veg / Non-Veg / Egg History</span>
+        <span id="cntHistory" class="count-pill">0</span>
       </button>
       <button type="button" class="admin-nav-btn" data-section="feedback">
-        <span>User Messages &amp; Reply</span>
+        <span>User Queries &amp; Reply</span>
         <span id="cntFeedback" class="count-pill">0</span>
+      </button>
+      <button type="button" class="admin-nav-btn" data-section="meals">
+        <span>All Meals &amp; Add Meal</span>
+        <span id="cntMeals" class="count-pill">0</span>
       </button>
 
       <button id="btnRefreshAdmin" type="button" class="btn btn-outline btn-block" style="margin-top:12px;font-size:12px;">↻ Refresh</button>
@@ -47,36 +51,50 @@
     <main>
       <div id="adminAuthError" class="card empty-state" style="display:none;color:var(--danger);"></div>
 
-      <!-- 1. All Users filtered by Veg / Non-Veg / Eggetarian -->
+      <!-- 1. All Users -->
       <section id="sec-users" class="admin-section card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-          <h2 style="font-size:18px;font-weight:800;">All Users (Veg / Non-Veg / Eggetarian)</h2>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-sm user-diet-filter" data-diet="ALL">All Users</button>
-            <button type="button" class="btn btn-outline btn-sm user-diet-filter" data-diet="VEG">Veg</button>
-            <button type="button" class="btn btn-outline btn-sm user-diet-filter" data-diet="EGGETARIAN">Eggetarian</button>
-            <button type="button" class="btn btn-outline btn-sm user-diet-filter" data-diet="NON_VEG">Non-Veg</button>
-          </div>
-        </div>
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:14px;">All Registered Users</h2>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>ID</th><th>User</th><th>Diet Preference</th><th>Latest Budget</th><th>Family &amp; Days</th><th>Total Plans</th></tr>
+              <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Total Plans</th></tr>
             </thead>
             <tbody id="tblUsers"></tbody>
           </table>
         </div>
       </section>
 
-      <!-- 2. Meals Management: Add, Update, Remove -->
+      <!-- 2. Veg / Non-Veg / Eggetarian Wise User History -->
+      <section id="sec-history" class="admin-section card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h2 style="font-size:18px;font-weight:800;">User History (Veg / Non-Veg / Eggetarian)</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm hist-filter" data-diet="ALL">All</button>
+            <button type="button" class="btn btn-outline btn-sm hist-filter" data-diet="VEG">Veg</button>
+            <button type="button" class="btn btn-outline btn-sm hist-filter" data-diet="EGGETARIAN">Eggetarian</button>
+            <button type="button" class="btn btn-outline btn-sm hist-filter" data-diet="NON_VEG">Non-Veg</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>User</th><th>Budget</th><th>Family &amp; Days</th><th>Diet</th><th>Est. Cost</th><th>Allergies</th></tr>
+            </thead>
+            <tbody id="tblHistory"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. User Queries to Admin & Admin Reply -->
+      <section id="sec-feedback" class="admin-section" style="display:none;">
+        <div id="adminFeedbackList" class="grid-2"></div>
+      </section>
+
+      <!-- 4. All Meals & Add Meal -->
       <section id="sec-meals" class="admin-section" style="display:none;">
         <div class="card" style="margin-bottom:20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <h2 id="mealFormTitle" style="font-size:17px;font-weight:800;">+ Add New Budget Meal</h2>
-            <button id="btnCancelEdit" type="button" class="btn btn-outline btn-sm" style="display:none;">Cancel Edit</button>
-          </div>
-          <form id="mealForm">
-            <input type="hidden" id="editDishId" value="" />
+          <h2 style="font-size:17px;font-weight:800;margin-bottom:12px;">+ Add New Budget Meal</h2>
+          <form id="addDishForm">
             <div class="grid-3">
               <div class="form-group">
                 <label class="form-label">Dish Name</label>
@@ -114,7 +132,7 @@
                 <input id="dishProt" type="number" class="form-control" value="20" required />
               </div>
             </div>
-            <button id="btnMealSubmit" type="submit" class="btn btn-primary">+ Save Meal</button>
+            <button type="submit" class="btn btn-primary">+ Save Meal to Database</button>
           </form>
         </div>
 
@@ -123,23 +141,18 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Dish Name</th><th>Meal</th><th>Diet</th><th>Cost / Person</th><th>Nutrition</th><th>Actions</th></tr>
+                <tr><th>Dish Name</th><th>Meal</th><th>Diet</th><th>Cost / Person</th><th>Nutrition</th><th>Action</th></tr>
               </thead>
               <tbody id="tblMeals"></tbody>
             </table>
           </div>
         </div>
       </section>
-
-      <!-- 3. User Messages to Admin & Reply -->
-      <section id="sec-feedback" class="admin-section" style="display:none;">
-        <div id="adminFeedbackList" class="grid-2"></div>
-      </section>
     </main>
   </div>
 
   <div id="toast" class="toast"></div>
   <script src="/js/common.js"></script>
-  <script src="/js/admin.js?v=4"></script>
+  <script src="/js/admin.js"></script>
 </body>
 </html>

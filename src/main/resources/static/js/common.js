@@ -3,10 +3,10 @@ window.SmartMeal = {
 
   escapeHtml(str) {
     return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   },
 
   formatQty(qty, unit) {
@@ -69,8 +69,6 @@ window.SmartMeal = {
             <a href="/grocery.html" class="nav-link ${activePage === "grocery" ? "active" : ""}">Grocery &amp; Buy</a>
             <a href="/shops.html" class="nav-link ${activePage === "shops" ? "active" : ""}">Retail Shops</a>
             <a href="/history.html" class="nav-link ${activePage === "history" ? "active" : ""}">History</a>
-            <a href="/feedback.html" class="nav-link ${activePage === "feedback" ? "active" : ""}">Ask Admin</a>
-            <a href="/messages.html" class="nav-link ${activePage === "messages" ? "active" : ""}">Messages</a>
             <a id="navAdminLink" href="/admin.html" class="nav-link ${activePage === "admin" ? "active" : ""}" style="display:none;">Admin</a>
           </nav>
           <div class="nav-auth">
@@ -120,34 +118,46 @@ window.SmartMeal = {
   }
 };
 
-// ===== Floating SmartMeal AI Assistant Widget =====
+// ===== Context-Aware Floating SmartMeal AI Assistant =====
+window.SmartMeal.askAiPreset = function(promptText) {
+  const box = document.getElementById("smartmealAiBox");
+  const input = document.getElementById("aiInput");
+  const sendBtn = document.getElementById("aiSendBtn");
+  if (box && input && sendBtn) {
+    box.style.display = "block";
+    input.value = promptText;
+    sendBtn.click();
+  }
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   const btn = document.createElement("button");
   btn.className = "no-print";
   btn.textContent = "Ask AI ✨";
   btn.style.cssText =
-      "position:fixed;bottom:22px;right:22px;z-index:9999;padding:12px 18px;" +
-      "border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:700;" +
-      "cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);";
+    "position:fixed;bottom:22px;right:22px;z-index:9999;padding:12px 18px;" +
+    "border-radius:999px;border:none;background:#e11d48;color:#fff;font-weight:700;" +
+    "cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.4);";
 
   const box = document.createElement("div");
+  box.id = "smartmealAiBox";
   box.className = "no-print";
   box.style.cssText =
-      "display:none;position:fixed;bottom:76px;right:22px;width:330px;max-width:90vw;" +
-      "background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;" +
-      "padding:14px;z-index:9999;box-shadow:0 14px 36px rgba(0,0,0,0.55);";
+    "display:none;position:fixed;bottom:76px;right:22px;width:340px;max-width:90vw;" +
+    "background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:14px;" +
+    "padding:14px;z-index:9999;box-shadow:0 14px 36px rgba(0,0,0,0.55);";
 
   box.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
       <strong>SmartMeal AI Helper</strong>
       <button id="aiCloseBtn" type="button" style="background:none;border:none;color:#94a3b8;font-size:16px;cursor:pointer;">✕</button>
     </div>
-    <div id="aiReplyBox" style="max-height:220px;overflow-y:auto;font-size:13px;line-height:1.45;
+    <div id="aiReplyBox" style="max-height:230px;overflow-y:auto;font-size:13px;line-height:1.45;
       background:#1e293b;padding:10px;border-radius:8px;margin-bottom:8px;white-space:pre-wrap;">
       Hi! Budget meal, recipe swap, ba nutrition niye ja iccha jiggesh koro.
     </div>
     <div style="display:flex;gap:6px;">
-      <input id="aiInput" type="text" placeholder="Ask about meals, budget..."
+      <input id="aiInput" type="text" placeholder="Ask about your meal plan..."
         style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#020617;color:#fff;font-size:13px;" />
       <button id="aiSendBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:#e11d48;color:#fff;font-weight:600;cursor:pointer;">
         Send
@@ -165,6 +175,18 @@ document.addEventListener("DOMContentLoaded", () => {
     box.style.display = "none";
   };
 
+  const buildPlanContext = () => {
+    const active = window.SmartMeal.getActivePlan();
+    if (!active) return "";
+    const r = active.request;
+    const s = active.response.summary || {};
+    const dishes = (active.response.days || [])
+      .slice(0, 3)
+      .map(d => `Day ${d.dayNumber}: ` + (d.meals || []).map(m => m.dishName).join(", "))
+      .join(" | ");
+    return `Budget: ₹${r.budget}, Days: ${r.days}, People: ${r.people}, Diet: ${r.diet}, Allergies: ${(r.allergies || []).join(",") || "None"}, Cheapest Shop: ${s.cheapestShopName || "N/A"}. Sample Meals: ${dishes}`;
+  };
+
   const sendQuestion = async () => {
     const input = box.querySelector("#aiInput");
     const replyBox = box.querySelector("#aiReplyBox");
@@ -177,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch("/api/ai/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q })
+        body: JSON.stringify({ question: q, context: buildPlanContext() })
       });
       const data = await res.json();
       replyBox.textContent = res.ok ? data.answer : (data.error || "Something went wrong.");

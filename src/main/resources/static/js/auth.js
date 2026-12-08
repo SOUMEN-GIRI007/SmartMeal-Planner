@@ -1,3 +1,5 @@
+// Handles Register with Email OTP (/api/auth/send-otp & /api/auth/verify-otp) and Login (/api/auth/login)
+
 const alertBox = document.getElementById("authAlert");
 function showAlert(msg, type = "error") {
   if (!alertBox) return;
@@ -89,7 +91,7 @@ if (step2Form) {
   });
 }
 
-// --- LOGIN WITH ROLE-BASED REDIRECT ---
+// --- LOGIN ---
 const loginForm = document.getElementById("loginForm");
 if (loginForm) {
   loginForm.addEventListener("submit", async e => {
@@ -110,10 +112,8 @@ if (loginForm) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Invalid email or password");
-
       showAlert("Login successful! Redirecting...", "success");
-      const targetUrl = data.role === "ROLE_ADMIN" ? "/admin.html" : "/planner.html";
-      setTimeout(() => { window.location.href = targetUrl; }, 500);
+      setTimeout(() => { window.location.href = "/planner.html"; }, 600);
     } catch (err) {
       showAlert(err.message);
     } finally {

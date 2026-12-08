@@ -32,6 +32,9 @@ public class AiController {
                     .body(Map.of("error", "GEMINI_API_KEY is not configured"));
         }
 
+        String url = "https://generativelanguage.googleapis.com/v1beta/models/"
+                + "gemini-3.5-flash-lite:generateContent?key=" + geminiApiKey;
+
         String promptText = (context != null && !context.isBlank())
                 ? "User's Active Meal Plan Context:\n" + context + "\n\nUser Question: " + question
                 : question;
@@ -40,42 +43,32 @@ public class AiController {
                 "system_instruction", Map.of(
                         "parts", List.of(Map.of("text",
                                 "You are SmartMeal AI, a helpful Indian budget meal planning, "
-                                        + "recipe substitution, and nutrition assistant. Keep answers short, practical, and friendly."))
+                                + "recipe substitution, and nutrition assistant. Keep answers short, practical, and friendly."))
                 ),
                 "contents", List.of(
                         Map.of("parts", List.of(Map.of("text", promptText)))
                 )
         );
 
-        List<String> models = List.of("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash");
-        String lastError = "AI server is busy right now. Please try again in a few seconds.";
+        try {
+            Map<?, ?> res = restClient.post()
+                    .uri(url)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(Map.class);
 
-        for (String model : models) {
-            try {
-                String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                        + model + ":generateContent?key=" + geminiApiKey;
+            List<?> candidates = (List<?>) res.get("candidates");
+            Map<?, ?> firstCandidate = (Map<?, ?>) candidates.get(0);
+            Map<?, ?> content = (Map<?, ?>) firstCandidate.get("content");
+            List<?> parts = (List<?>) content.get("parts");
+            Map<?, ?> firstPart = (Map<?, ?>) parts.get(0);
+            String answer = String.valueOf(firstPart.get("text"));
 
-                Map<?, ?> res = restClient.post()
-                        .uri(url)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(body)
-                        .retrieve()
-                        .body(Map.class);
-
-                List<?> candidates = (List<?>) res.get("candidates");
-                Map<?, ?> firstCandidate = (Map<?, ?>) candidates.get(0);
-                Map<?, ?> content = (Map<?, ?>) firstCandidate.get("content");
-                List<?> parts = (List<?>) content.get("parts");
-                Map<?, ?> firstPart = (Map<?, ?>) parts.get(0);
-                String answer = String.valueOf(firstPart.get("text"));
-
-                return ResponseEntity.ok(Map.of("answer", answer));
-            } catch (Exception e) {
-                lastError = e.getMessage();
-            }
+            return ResponseEntity.ok(Map.of("answer", answer));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "AI request failed: " + e.getMessage()));
         }
-
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("error", "AI is temporarily busy. Please try again in a few seconds. (" + lastError + ")"));
     }
 }

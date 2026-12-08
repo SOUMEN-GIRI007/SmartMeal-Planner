@@ -19,6 +19,46 @@ function updateLiveEstimator() {
 });
 updateLiveEstimator();
 
+
+// Restore saved user preferences
+try {
+  const saved = JSON.parse(localStorage.getItem("smartmeal_prefs") || "null");
+  if (saved) {
+    if (saved.budget) document.getElementById("budget").value = saved.budget;
+    if (saved.days) document.getElementById("days").value = saved.days;
+    if (saved.people) document.getElementById("people").value = saved.people;
+    if (saved.diet) document.getElementById("diet").value = saved.diet;
+    if (typeof saved.includeSnacks === "boolean") document.getElementById("includeSnacks").checked = saved.includeSnacks;
+    if (Array.isArray(saved.dislikes)) document.getElementById("dislikes").value = saved.dislikes.join(", ");
+    if (Array.isArray(saved.allergies)) {
+      document.querySelectorAll('input[name="allergy"]').forEach(el => {
+        el.checked = saved.allergies.includes(el.value);
+      });
+    }
+    updateLiveEstimator();
+  }
+} catch {}
+
+
+// Sync saved preferences from MySQL if logged in
+(async () => {
+  try {
+    const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+    if (res.ok) {
+      const u = await res.json();
+      if (u.defaultDiet) document.getElementById("diet").value = u.defaultDiet;
+      if (u.defaultPeople) document.getElementById("people").value = u.defaultPeople;
+      if (u.defaultAllergies) {
+        const list = u.defaultAllergies.split(",").map(s => s.trim());
+        document.querySelectorAll('input[name="allergy"]').forEach(el => {
+          el.checked = list.includes(el.value);
+        });
+      }
+      updateLiveEstimator();
+    }
+  } catch {}
+})();
+
 if (form) {
   form.addEventListener("submit", async e => {
     e.preventDefault();
@@ -41,11 +81,12 @@ if (form) {
       const res = await fetch("/api/meal-plans/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`Server error (${res.status})`);
       const data = await res.json();
+      localStorage.setItem("smartmeal_prefs", JSON.stringify(payload));
+      fetch("/api/auth/preferences", { method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify(payload) }).catch(() => {});
       SmartMeal.saveActivePlan(payload, data);
       window.location.href = "/meal-plan.html";
     } catch (err) {

@@ -1,6 +1,5 @@
-let allUsers = [];
-let allMeals = [];
-let userDietFilter = "ALL";
+let allHistory = [];
+let histDietFilter = "ALL";
 
 async function loadAdminPanel() {
   const esc = SmartMeal.escapeHtml;
@@ -22,22 +21,34 @@ async function loadAdminPanel() {
     document.getElementById("adminDisplayName").textContent = me.name;
     document.getElementById("adminDisplayEmail").textContent = me.email;
 
-    const [usersRes, mealsRes, fbRes] = await Promise.all([
+    const [usersRes, histRes, fbRes, mealsRes] = await Promise.all([
       fetch("/api/admin/customers", { credentials: "same-origin" }),
-      fetch("/api/admin/dishes", { credentials: "same-origin" }),
-      fetch("/api/admin/feedback", { credentials: "same-origin" })
+      fetch("/api/admin/history", { credentials: "same-origin" }),
+      fetch("/api/admin/feedback", { credentials: "same-origin" }),
+      fetch("/api/admin/dishes", { credentials: "same-origin" })
     ]);
 
-    allUsers = usersRes.ok ? await usersRes.json() : [];
-    allMeals = mealsRes.ok ? await mealsRes.json() : [];
+    const users = usersRes.ok ? await usersRes.json() : [];
+    allHistory = histRes.ok ? await histRes.json() : [];
     const feedbacks = fbRes.ok ? await fbRes.json() : [];
+    const meals = mealsRes.ok ? await mealsRes.json() : [];
 
-    document.getElementById("cntUsers").textContent = allUsers.length;
-    document.getElementById("cntMeals").textContent = allMeals.length;
+    document.getElementById("cntUsers").textContent = users.length;
+    document.getElementById("cntHistory").textContent = allHistory.length;
     document.getElementById("cntFeedback").textContent = feedbacks.length;
+    document.getElementById("cntMeals").textContent = meals.length;
 
-    renderUsersTable();
-    renderMealsTable();
+    document.getElementById("tblUsers").innerHTML = users.map(u => `
+      <tr>
+        <td>#${u.id}</td>
+        <td style="font-weight:700;">${esc(u.name)}</td>
+        <td>${esc(u.email)}</td>
+        <td><span class="badge ${u.role === "ROLE_ADMIN" ? "badge-BREAKFAST" : "badge-LUNCH"}">${esc(u.role)}</span></td>
+        <td><span class="user-pill">${u.changeCount || 0} plans</span></td>
+      </tr>
+    `).join("") || '<tr><td colspan="5" class="empty-state">No users yet.</td></tr>';
+
+    renderHistoryTable();
 
     document.getElementById("adminFeedbackList").innerHTML = feedbacks.length ? feedbacks.map(f => `
       <div class="card">
@@ -53,7 +64,18 @@ async function loadAdminPanel() {
           <button type="button" class="btn btn-primary btn-sm btn-reply-send" data-id="${f.id}">Reply</button>
         </div>
       </div>
-    `).join("") : '<div class="card empty-state" style="grid-column:1/-1;">No user messages yet.</div>';
+    `).join("") : '<div class="card empty-state" style="grid-column:1/-1;">No user questions or feedback yet.</div>';
+
+    document.getElementById("tblMeals").innerHTML = meals.map(m => `
+      <tr>
+        <td style="font-weight:700;">${esc(m.name)}</td>
+        <td><span class="badge badge-${esc(m.mealType)}">${esc(m.mealType)}</span></td>
+        <td><span class="badge ${m.dietType === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(m.dietType)}</span></td>
+        <td style="font-weight:700;color:#34d399;">₹${m.baseCostPerPerson}</td>
+        <td>${m.calories || 0} kcal · ${m.proteinGrams || 0}g</td>
+        <td><button type="button" class="btn btn-danger btn-sm btn-del-meal" data-id="${m.id}">Delete</button></td>
+      </tr>
+    `).join("");
   } catch {
     SmartMeal.showToast("Failed to load admin data.");
   }
@@ -66,49 +88,24 @@ function showAdminError(html) {
   errBox.style.display = "block";
 }
 
-function renderUsersTable() {
+function renderHistoryTable() {
   const esc = SmartMeal.escapeHtml;
-  const rows = allUsers.filter(u => {
-    if (userDietFilter === "ALL") return true;
-    if (userDietFilter === "NON_VEG") return u.latestDiet === "NON_VEG" || u.latestDiet === "ALL";
-    return u.latestDiet === userDietFilter;
+  const rows = allHistory.filter(h => {
+    if (histDietFilter === "ALL") return true;
+    if (histDietFilter === "NON_VEG") return h.dietType === "NON_VEG" || h.dietType === "ALL";
+    return h.dietType === histDietFilter;
   });
 
-  document.getElementById("tblUsers").innerHTML = rows.length ? rows.map(u => `
+  document.getElementById("tblHistory").innerHTML = rows.length ? rows.map(h => `
     <tr>
-      <td>#${u.id}</td>
-      <td><strong>${esc(u.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(u.email)}</div></td>
-      <td><span class="badge ${u.latestDiet === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(u.latestDiet === "NONE" ? "Not Planned" : u.latestDiet)}</span></td>
-      <td style="font-weight:800;color:#34d399;">${u.latestBudget ? "₹" + Math.round(u.latestBudget) : "-"}</td>
-      <td>${u.latestPeople ? `${u.latestPeople} people · ${u.latestDays}d` : "-"}</td>
-      <td><span class="user-pill">${u.changeCount || 0} plans</span></td>
+      <td><strong>${esc(h.userName)}</strong><div style="font-size:11px;color:var(--muted);">${esc(h.userEmail)}</div></td>
+      <td style="font-weight:800;">₹${Math.round(h.budget)}</td>
+      <td>${h.peopleCount} people · ${h.days}d</td>
+      <td><span class="badge ${h.dietType === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(h.dietType)}</span></td>
+      <td style="color:#34d399;font-weight:700;">₹${Math.round(h.estimatedCost)}</td>
+      <td style="font-size:12px;">${esc(h.allergies || "None")}</td>
     </tr>
-  `).join("") : '<tr><td colspan="6" class="empty-state">No users found for this diet category.</td></tr>';
-}
-
-function renderMealsTable() {
-  const esc = SmartMeal.escapeHtml;
-  document.getElementById("tblMeals").innerHTML = allMeals.map(m => `
-    <tr>
-      <td style="font-weight:700;">${esc(m.name)}</td>
-      <td><span class="badge badge-${esc(m.mealType)}">${esc(m.mealType)}</span></td>
-      <td><span class="badge ${m.dietType === "VEG" ? "badge-LUNCH" : "badge-BREAKFAST"}">${esc(m.dietType)}</span></td>
-      <td style="font-weight:700;color:#34d399;">₹${m.baseCostPerPerson}</td>
-      <td>${m.calories || 0} kcal · ${m.proteinGrams || 0}g</td>
-      <td style="display:flex;gap:6px;">
-        <button type="button" class="btn btn-outline btn-sm btn-edit-meal" data-id="${m.id}">Update</button>
-        <button type="button" class="btn btn-danger btn-sm btn-del-meal" data-id="${m.id}">Remove</button>
-      </td>
-    </tr>
-  `).join("");
-}
-
-function resetMealForm() {
-  document.getElementById("editDishId").value = "";
-  document.getElementById("mealForm").reset();
-  document.getElementById("mealFormTitle").textContent = "+ Add New Budget Meal";
-  document.getElementById("btnMealSubmit").textContent = "+ Save Meal";
-  document.getElementById("btnCancelEdit").style.display = "none";
+  `).join("") : '<tr><td colspan="6" class="empty-state">No meal history in this diet category.</td></tr>';
 }
 
 document.querySelectorAll(".admin-nav-btn").forEach(btn => {
@@ -120,71 +117,14 @@ document.querySelectorAll(".admin-nav-btn").forEach(btn => {
   });
 });
 
-document.querySelectorAll(".user-diet-filter").forEach(btn => {
+document.querySelectorAll(".hist-filter").forEach(btn => {
   btn.addEventListener("click", () => {
-    userDietFilter = btn.dataset.diet;
-    document.querySelectorAll(".user-diet-filter").forEach(b => { b.classList.remove("btn-primary"); b.classList.add("btn-outline"); });
+    histDietFilter = btn.dataset.diet;
+    document.querySelectorAll(".hist-filter").forEach(b => { b.classList.remove("btn-primary"); b.classList.add("btn-outline"); });
     btn.classList.remove("btn-outline");
     btn.classList.add("btn-primary");
-    renderUsersTable();
+    renderHistoryTable();
   });
-});
-
-document.getElementById("tblMeals").addEventListener("click", async e => {
-  const editBtn = e.target.closest(".btn-edit-meal");
-  if (editBtn) {
-    const dish = allMeals.find(m => String(m.id) === editBtn.dataset.id);
-    if (!dish) return;
-    document.getElementById("editDishId").value = dish.id;
-    document.getElementById("dishName").value = dish.name;
-    document.getElementById("dishMealType").value = dish.mealType;
-    document.getElementById("dishDietType").value = dish.dietType;
-    document.getElementById("dishCost").value = dish.baseCostPerPerson;
-    document.getElementById("dishCal").value = dish.calories || 0;
-    document.getElementById("dishProt").value = dish.proteinGrams || 0;
-    document.getElementById("mealFormTitle").textContent = `Update Meal #${dish.id}`;
-    document.getElementById("btnMealSubmit").textContent = "Update Meal";
-    document.getElementById("btnCancelEdit").style.display = "inline-flex";
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-
-  const delBtn = e.target.closest(".btn-del-meal");
-  if (delBtn) {
-    const res = await fetch(`/api/admin/dishes/${delBtn.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
-    if (res.ok) { SmartMeal.showToast("Meal removed!"); loadAdminPanel(); }
-  }
-});
-
-document.getElementById("btnCancelEdit").addEventListener("click", resetMealForm);
-
-document.getElementById("mealForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const editId = document.getElementById("editDishId").value;
-  const payload = {
-    name: document.getElementById("dishName").value.trim(),
-    mealType: document.getElementById("dishMealType").value,
-    dietType: document.getElementById("dishDietType").value,
-    baseCostPerPerson: Number(document.getElementById("dishCost").value),
-    calories: Number(document.getElementById("dishCal").value),
-    proteinGrams: Number(document.getElementById("dishProt").value)
-  };
-
-  const url = editId ? `/api/admin/dishes/${editId}` : "/api/admin/dishes";
-  const method = editId ? "PUT" : "POST";
-
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
-    body: JSON.stringify(payload)
-  });
-
-  if (res.ok) {
-    SmartMeal.showToast(editId ? "Meal updated!" : "New meal added!");
-    resetMealForm();
-    loadAdminPanel();
-  }
 });
 
 document.getElementById("adminFeedbackList").addEventListener("click", async e => {
@@ -202,6 +142,31 @@ document.getElementById("adminFeedbackList").addEventListener("click", async e =
     body: JSON.stringify({ reply })
   });
   if (res.ok) { SmartMeal.showToast("Reply sent to user!"); loadAdminPanel(); }
+});
+
+document.getElementById("tblMeals").addEventListener("click", async e => {
+  const btn = e.target.closest(".btn-del-meal");
+  if (!btn) return;
+  const res = await fetch(`/api/admin/dishes/${btn.dataset.id}`, { method: "DELETE", credentials: "same-origin" });
+  if (res.ok) { SmartMeal.showToast("Meal deleted!"); loadAdminPanel(); }
+});
+
+document.getElementById("addDishForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const res = await fetch("/api/admin/dishes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({
+      name: document.getElementById("dishName").value.trim(),
+      mealType: document.getElementById("dishMealType").value,
+      dietType: document.getElementById("dishDietType").value,
+      baseCostPerPerson: Number(document.getElementById("dishCost").value),
+      calories: Number(document.getElementById("dishCal").value),
+      proteinGrams: Number(document.getElementById("dishProt").value)
+    })
+  });
+  if (res.ok) { SmartMeal.showToast("Meal added!"); e.target.reset(); loadAdminPanel(); }
 });
 
 document.getElementById("btnAdminLogout").addEventListener("click", async () => {

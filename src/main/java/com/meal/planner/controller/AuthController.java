@@ -37,16 +37,14 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", "Email already registered"));
         }
-        String fallbackOtp = otpService.generateAndSendOtp(
-                req.get("name"), email, passwordEncoder.encode(req.get("password")));
-
-        if (fallbackOtp != null) {
-            return ResponseEntity.ok(Map.of(
-                    "message", "Cloud SMTP blocked — Demo OTP: " + fallbackOtp,
-                    "demoOtp", fallbackOtp));
-        }
+        otpService.generateAndSendOtp(
+                req.get("name"),
+                email,
+                passwordEncoder.encode(req.get("password"))
+        );
         return ResponseEntity.ok(Map.of("message", "OTP sent to " + email));
     }
+
     // Step 2: Verify OTP & Save User to MySQL
     @PostMapping("/verify-otp")
     public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> req) {
@@ -93,11 +91,34 @@ public class AuthController {
                     .body(Map.of("error", "Not logged in"));
         }
         User user = userRepository.findByEmail(authentication.getName()).orElseThrow();
-        return ResponseEntity.ok(Map.of(
-                "id", user.getId(),
-                "name", user.getName(),
-                "email", user.getEmail(),
-                "role", user.getRole()
-        ));
+        Map<String, Object> info = new java.util.HashMap<>();
+        info.put("id", user.getId());
+        info.put("name", user.getName());
+        info.put("email", user.getEmail());
+        info.put("role", user.getRole());
+        info.put("defaultDiet", user.getDefaultDiet());
+        info.put("defaultPeople", user.getDefaultPeople());
+        info.put("defaultAllergies", user.getDefaultAllergies());
+        return ResponseEntity.ok(info);
+    }
+
+    @PutMapping("/preferences")
+    public ResponseEntity<?> updatePreferences(@RequestBody Map<String, Object> req, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "Not logged in"));
+        }
+        User user = userRepository.findByEmail(authentication.getName()).orElseThrow();
+        if (req.get("diet") != null) {
+            user.setDefaultDiet(String.valueOf(req.get("diet")));
+        }
+        if (req.get("people") != null) {
+            user.setDefaultPeople(Integer.valueOf(String.valueOf(req.get("people"))));
+        }
+        if (req.get("allergies") instanceof java.util.List<?> list) {
+            user.setDefaultAllergies(String.join(",", list.stream().map(String::valueOf).toList()));
+        }
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of("message", "Preferences saved"));
     }
 }
