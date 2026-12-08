@@ -97,6 +97,26 @@ public class MealPlanService {
                 totalCalories += (chosen.getCalories() != null ? chosen.getCalories() : 0);
                 totalProtein += (chosen.getProteinGrams() != null ? chosen.getProteinGrams() : 0);
 
+                List<String> scaledIngredients = new ArrayList<>();
+                if (chosen.getDishIngredients() != null) {
+                    for (DishIngredient di : chosen.getDishIngredients()) {
+                        if (di.getIngredient() == null) continue;
+                        double totalQty = di.getQtyPerPerson() * people;
+                        String unit = di.getIngredient().getUnit();
+                        String formattedQty;
+                        if ("g".equalsIgnoreCase(unit) && totalQty >= 1000) {
+                            formattedQty = String.format("%.2f kg", totalQty / 1000.0).replace(".00", "");
+                        } else if ("ml".equalsIgnoreCase(unit) && totalQty >= 1000) {
+                            formattedQty = String.format("%.2f L", totalQty / 1000.0).replace(".00", "");
+                        } else {
+                            formattedQty = Math.round(totalQty) + " " + unit;
+                        }
+                        scaledIngredients.add(di.getIngredient().getName() + " — " + formattedQty);
+                    }
+                }
+                String ytUrl = "https://www.youtube.com/results?search_query="
+                        + java.net.URLEncoder.encode(chosen.getName() + " Indian recipe", java.nio.charset.StandardCharsets.UTF_8);
+
                 slots.add(DayPlanDto.MealSlotDto.builder()
                         .mealType(mealType)
                         .dishId(chosen.getId())
@@ -105,6 +125,8 @@ public class MealPlanService {
                         .calories(chosen.getCalories())
                         .protein(chosen.getProteinGrams())
                         .costForFamily(mealCost)
+                        .youtubeUrl(ytUrl)
+                        .ingredients(scaledIngredients)
                         .build());
             }
 

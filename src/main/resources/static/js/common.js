@@ -69,6 +69,8 @@ window.SmartMeal = {
             <a href="/grocery.html" class="nav-link ${activePage === "grocery" ? "active" : ""}">Grocery &amp; Buy</a>
             <a href="/shops.html" class="nav-link ${activePage === "shops" ? "active" : ""}">Retail Shops</a>
             <a href="/history.html" class="nav-link ${activePage === "history" ? "active" : ""}">History</a>
+            <a href="/feedback.html" class="nav-link ${activePage === "feedback" ? "active" : ""}">Ask Admin</a>
+            <a href="/messages.html" class="nav-link ${activePage === "messages" ? "active" : ""}">Messages</a>
             <a id="navAdminLink" href="/admin.html" class="nav-link ${activePage === "admin" ? "active" : ""}" style="display:none;">Admin</a>
           </nav>
           <div class="nav-auth">

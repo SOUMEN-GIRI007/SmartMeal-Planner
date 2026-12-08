@@ -66,7 +66,11 @@ function initMealPlanPage() {
             </div>
             <div style="text-align:right;">
               <div style="font-size:14px;font-weight:800;color:#34d399;white-space:nowrap;">₹${Math.round(m.costForFamily)}</div>
-              <button type="button" class="btn btn-outline btn-sm no-print" style="margin-top:4px;padding:2px 8px;font-size:11px;" onclick="SmartMeal.askAiPreset('Give 5 short home-style cooking steps for ${esc(m.dishName)} for ${request.people} people.')">AI Steps ✨</button>
+              <div class="no-print" style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:5px;">
+                <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;" onclick="openRecipeModal(${day.dayNumber}, '${esc(m.mealType)}')">Recipe &amp; Qty</button>
+                <a href="${m.youtubeUrl || ('https://www.youtube.com/results?search_query=' + encodeURIComponent(m.dishName + ' Indian recipe'))}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;color:#f87171;border-color:#ef4444;">YouTube ↗</a>
+                <button type="button" class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:11px;color:#34d399;border-color:#10b981;" onclick="SmartMeal.askAiPreset('Give 5 short home-style cooking steps for ${esc(m.dishName)} for ${request.people} people.')">AI Steps ✨</button>
+              </div>
             </div>
           </div>
         `).join("")}
@@ -247,4 +251,52 @@ function initShopsPage() {
     });
   }
 
+}
+
+function openRecipeModal(dayNumber, mealType) {
+  const active = SmartMeal.getActivePlan();
+  if (!active) return;
+  const day = (active.response.days || []).find(d => d.dayNumber === dayNumber);
+  const meal = day ? (day.meals || []).find(m => m.mealType === mealType) : null;
+  if (!meal) return;
+
+  const esc = SmartMeal.escapeHtml;
+  const ytUrl = meal.youtubeUrl || ("https://www.youtube.com/results?search_query=" + encodeURIComponent(meal.dishName + " Indian recipe"));
+  const ingList = (meal.ingredients && meal.ingredients.length)
+    ? meal.ingredients.map(i => `<li style="margin-bottom:4px;">${esc(i)}</li>`).join("")
+    : "<li>Standard Indian home-style pantry ingredients</li>";
+
+  let modal = document.getElementById("recipeDetailModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "recipeDetailModal";
+    modal.className = "no-print";
+    modal.style.cssText =
+      "position:fixed;inset:0;background:rgba(2,6,23,0.78);z-index:10000;display:flex;" +
+      "align-items:center;justify-content:center;padding:16px;";
+    document.body.appendChild(modal);
+  }
+  modal.style.display = "flex";
+  modal.innerHTML = `
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:14px;max-width:460px;width:100%;padding:20px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <div>
+          <span class="badge badge-${esc(meal.mealType)}">${esc(meal.mealType)} · Day ${dayNumber}</span>
+          <h3 style="font-size:18px;font-weight:800;margin-top:6px;">${esc(meal.dishName)}</h3>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
+            For ${active.request.people} people · ${meal.calories || 0} kcal · ${meal.protein || 0}g protein · Est. ₹${Math.round(meal.costForFamily)}
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('recipeDetailModal').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <div style="background:#1e293b;border-radius:10px;padding:12px 14px;margin:12px 0;">
+        <strong style="font-size:13px;color:#34d399;display:block;margin-bottom:6px;">Scaled Ingredient Quantities (${active.request.people} People):</strong>
+        <ul style="padding-left:18px;font-size:13px;color:#e2e8f0;margin:0;">${ingList}</ul>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        <a href="${ytUrl}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="color:#f87171;border-color:#ef4444;">Watch Recipe on YouTube ↗</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('recipeDetailModal').style.display='none'; SmartMeal.askAiPreset('Give 5 short home-style cooking steps for ${esc(meal.dishName)} for ${active.request.people} people using these ingredients.');">Ask AI Cooking Steps ✨</button>
+      </div>
+    </div>
+  `;
 }

@@ -1,6 +1,7 @@
 package com.meal.planner.dto;
 
 import lombok.*;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data @NoArgsConstructor @AllArgsConstructor @Builder
@@ -19,5 +20,9 @@ public class DayPlanDto {
         private Integer calories;
         private Integer protein;
         private Double costForFamily;
+        private String youtubeUrl;
+
+        @Builder.Default
+        private List<String> ingredients = new ArrayList<>();
     }
 }
